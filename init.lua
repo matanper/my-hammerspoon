@@ -57,8 +57,8 @@ local switcherMap = {
   b = "Zen",
   n = "Notion",
   g = "ChatGPT",
-  c = "Cursor",
-
+  c = {"Claude", "Ember"},
+  a = "Calendar"
 }
 
 -- if the app has to be launched by a different name than the one the windows are found by, this list

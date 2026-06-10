@@ -75,28 +75,32 @@ this.openApp = function(appName, launchName)
     end
 end
 
-this.handleApp = function(appName, launchName)
-    local app = hs.application.find(appName, true)
-    -- If app is closed, open it
-    if app == nil then
-        this.openApp(appName, launchName)
-    else
-        -- Load all the app current open windows
-        local appWindows = hs.fnutils.ifilter(app:allWindows(), function(w)
-            return w:isStandard()
-        end)
-        if #appWindows == 0 then
-            this.openApp(appName, launchName)
-        elseif this.lastApp == appName then
-            this.logger:i('Cycle ' .. appName)
-            this.cycleWindows(appWindows)
-        else
-            this.logger:i('Move to ' .. appName)
-            this.moveToWindow(appWindows[1])
+this.handleApps = function(appNames, launchName)
+    -- Collect all standard windows from every app in the group
+    local allWindows = {}
+    for _, appName in ipairs(appNames) do
+        local app = hs.application.find(appName, true)
+        if app ~= nil then
+            for _, win in ipairs(app:allWindows()) do
+                if win:isStandard() then
+                    table.insert(allWindows, win)
+                end
+            end
         end
     end
 
-    this.lastApp = appName
+    local groupKey = table.concat(appNames, ",")
+    if #allWindows == 0 then
+        this.openApp(appNames[1], launchName)
+    elseif this.lastApp == groupKey then
+        this.logger:i('Cycle ' .. groupKey)
+        this.cycleWindows(allWindows)
+    else
+        this.logger:i('Move to ' .. groupKey)
+        this.moveToWindow(allWindows[1])
+    end
+
+    this.lastApp = groupKey
 end
 
 
@@ -104,9 +108,12 @@ end
 this.init = function(switcherMap, windowLaunchMap, hyperKey)
     hs.application.enableSpotlightForNameSearches(true)
     -- set up the binding for each key combo
-    for key, appName in pairs(switcherMap) do
+    for key, appNames in pairs(switcherMap) do
+        if type(appNames) == "string" then
+            appNames = {appNames}
+        end
         hyperKey:bind({}, key, function()
-            this.handleApp(appName, windowLaunchMap[key])
+            this.handleApps(appNames, windowLaunchMap[key])
         end)
     end
 end
