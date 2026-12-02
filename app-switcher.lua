@@ -68,10 +68,14 @@ this.openApp = function(appName, launchName)
     local name = launchName or appName
     this.logger:i('Launch ' .. name)
     this.alert('Launch ' .. name)
-    local launched = hs.application.launchOrFocus(name)
-    if launched then
-        local app = hs.application.find(name, true)
-        this.moveToWindow(app:focusedWindow())
+    local task = hs.task.new('/usr/bin/open', function(exitCode, _, stderr)
+        if exitCode ~= 0 then
+            this.logger:e('Could not launch ' .. name .. ': ' .. stderr)
+            this.alert('Could not launch ' .. name)
+        end
+    end, {'-a', name})
+    if not (task and task:start()) then
+        this.alert('Could not launch ' .. name)
     end
 end
 
